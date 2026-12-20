@@ -64,7 +64,25 @@ document.getElementById("yomu").onclick = speak;
 showCard(NaN, NaN);
 
 // ===== カメラ(BarcodeDetector) =====
+// function onScan(text) {
+//   try {
+//     const q = new URL(text).searchParams;
+//     const a = Number(q.get("a"));
+//     const b = Number(q.get("b"));
+//     const key = a + "x" + b;
+//     if (key === lastKey) return;
+//     lastKey = key;
+//     showCard(a, b);
+//     if (AUTO_SPEAK) speak();
+//   } catch (e) {
+//     // URLではないQRは無視する
+//   }
+// } (2026_1220_20:35)差し替え。//
+
+// ===== カメラ(BarcodeDetector) =====
 function onScan(text) {
+  const msg = document.getElementById("msg");
+  msg.textContent = "読取: " + text;
   try {
     const q = new URL(text).searchParams;
     const a = Number(q.get("a"));
@@ -75,7 +93,7 @@ function onScan(text) {
     showCard(a, b);
     if (AUTO_SPEAK) speak();
   } catch (e) {
-    // URLではないQRは無視する
+    msg.textContent = "解析エラー: " + e.message + " / " + text;
   }
 }
 
