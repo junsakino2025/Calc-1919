@@ -66,6 +66,7 @@ showCard(Number(p.get("a")), Number(p.get("b")));
 
 // ===== カメラ =====
 function onScan(decodedText) {
+  if (!window.dbg) { window.dbg = true; alert("読取: " + decodedText); }
   try {
     const q = new URL(decodedText).searchParams;
     const a = Number(q.get("a"));
@@ -84,9 +85,10 @@ let scanner = null;
 
 document.getElementById("camera").onclick = () => {
   if (scanner) return;
-  scanner = new Html5Qrcode("reader", {
-    formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-    experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+  // scanner = new Html5Qrcode("reader", {
+  //   formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+  //   experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+    scanner = new Html5Qrcode("reader");
   });
   scanner.start(
     { facingMode: "environment" },
