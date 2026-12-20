@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>読み取りテスト</title>
+</head>
+<body>
+<button id="start">カメラ開始</button>
+<p id="msg">待機中</p>
+<video id="v" playsinline muted style="width:100%;max-width:480px"></video>
+<script>
+const msg = document.getElementById("msg");
+document.getElementById("start").onclick = async () => {
+  if (!("BarcodeDetector" in window)) {
+    msg.textContent = "BarcodeDetector非対応";
+    return;
+  }
+  try {
+    const det = new BarcodeDetector({ formats: ["qr_code"] });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: "environment",
+        width: { ideal: 1920 },
+        height: { ideal: 1080 }
+      }
+    });
+    const v = document.getElementById("v");
+    v.srcObject = stream;
+    await v.play();
+    msg.textContent = "読み取り中";
+    setInterval(async () => {
+      try {
+        const r = await det.detect(v);
+        if (r.length > 0) msg.textContent = "読取: " + r[0].rawValue;
+      } catch (e) {}
+    }, 200);
+  } catch (e) {
+    msg.textContent = "エラー: " + e.message;
+  }
+};
+</script>
+</body>
+</html>
