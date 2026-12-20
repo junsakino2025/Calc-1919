@@ -92,10 +92,16 @@ document.getElementById("camera").onclick = () => {
     { facingMode: "environment" },
     {
       fps: 10,
+      // videoConstraints: {
+      //   facingMode: "environment",
+      //   width: { ideal: 1920 },
+      //   height: { ideal: 1080 }
       videoConstraints: {
         facingMode: "environment",
         width: { ideal: 1920 },
-        height: { ideal: 1080 }
+        height: { ideal: 1080 },
+        advanced: [{ focusMode: "continuous" }]
+        }
       }
     },
     onScan,
