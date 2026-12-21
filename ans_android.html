@@ -4,7 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>速算カード(Android)</title>
-<link rel="stylesheet" href="./ans_android.css">
+<style>
+body { margin: 0; font-family: sans-serif; font-size: calc(var(--scale, 1) * clamp(16px, 4.5vmin, 44px)); }
+#main { display: flex; flex-direction: column; gap: 0.5em; padding: 2.2em 0.5em 0.5em; box-sizing: border-box; min-height: 100dvh; }
+body.flip #main { flex-direction: column-reverse; }
+body.h #main { flex-direction: row; }
+body.h.flip #main { flex-direction: row-reverse; }
+#camBox, #ansBox { flex: 1; min-width: 0; }
+video { width: 100%; max-height: 40vh; background: #000; }
+body.h video { max-height: 80vh; }
+#shiki, #kotae { font-size: 2em; font-weight: bold; }
+button { font-size: 1em; padding: 0.3em 0.8em; margin: 0.2em 0; }
+button:disabled { opacity: 0.35; }
+#gear { position: fixed; top: 0.2em; right: 0.2em; z-index: 10; }
+#panel { position: fixed; top: 2.4em; right: 0.2em; z-index: 10; background: #fff; color: #000; border: 1px solid #888; padding: 0.5em; font-size: 0.8em; max-width: 90vw; }
+#panel label { display: block; margin: 0.3em 0; }
+</style>
 </head>
 <body>
 <button id="gear">⚙</button>
