@@ -1,19 +1,28 @@
 /* ===== 開発側で調整する値 ===== */
 :root {
-  --max-w: 720px;                       /* 縦画面・PCの最大幅 */
-  --pad: 0.4em;                         /* 外側の余白 */
-  --gap: 0.4em;                         /* 部品どうしの間隔 */
-  --c-bg: #fff;                         /* 背景色 */
-  --c-fg: #111;                         /* 文字色 */
-  --c-sub: #777;                        /* 薄い文字色 */
-  --c-finder: #222;                     /* カメラ枠の色 */
-  --c-line: #888;                       /* 枠線の色 */
-  --fs-min: 16px;                       /* 基準の文字の最小 */
-  --fs-vmin: 4.5vmin;                   /* 基準の文字(画面の短辺比) */
-  --fs-max: 44px;                       /* 基準の文字の最大 */
-  --hf-fs: clamp(12px, 3vmin, 18px);    /* ヘッダー、フッターの文字 */
-  --gear-size: clamp(28px, 7vmin, 44px);/* ⚙の大きさ */
-  --play-size: 1.5em;                   /* 再生マークの大きさ */
+  --max-w: 720px;                        /* 縦画面・PCの最大幅 */
+  --pad: 0.4em;                          /* 外側の余白 */
+  --gap: 0.4em;                          /* 部品どうしの間隔 */
+  --fs-min: 16px;                        /* 基準の文字の最小 */
+  --fs-vmin: 4.5vmin;                    /* 基準の文字(画面の短辺比) */
+  --fs-max: 44px;                        /* 基準の文字の最大 */
+  --base-size: clamp(var(--fs-min), var(--fs-vmin), var(--fs-max));
+  --hf-fs: clamp(12px, 3vmin, 18px);     /* ヘッダー、フッターの文字 */
+  --gear-size: clamp(28px, 7vmin, 44px); /* ⚙の大きさ */
+  --play-size: 1.5em;                    /* 再生マークの大きさ */
+  --radius: 0.4em;                       /* 角の丸み */
+
+  /* 配色(グレースケール中心) */
+  --c-bg: #e4e6e8;                       /* 背景 */
+  --c-fg: #222;                          /* 文字 */
+  --c-sub: #6b6f73;                      /* 薄い文字 */
+  --c-line: #9aa0a6;                     /* 枠線 */
+  --c-panel-1: #f7f8f9;                  /* 表示箱(上) */
+  --c-panel-2: #dfe2e5;                  /* 表示箱(下) */
+  --c-tab: #c9cdd1;                      /* 選ばれていないタブ */
+  --c-btn-1: #f2f3f4;                    /* ボタン(上) */
+  --c-btn-2: #cfd3d6;                    /* ボタン(下) */
+  --c-finder: #2b2e31;                   /* カメラ枠 */
 }
 
 html, body { height: 100%; margin: 0; }
@@ -33,7 +42,7 @@ body {
   padding: var(--pad);
   display: grid;
   gap: var(--gap);
-  font-size: calc(var(--scale, 1) * clamp(var(--fs-min), var(--fs-vmin), var(--fs-max)));
+  font-size: var(--base-size);
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto var(--cam, 40%) minmax(0, 1fr) auto;
   grid-template-areas: "head" "cam" "ans" "foot";
@@ -53,6 +62,18 @@ body.h.flip #app {
   grid-template-areas: "head cam" "ans cam" "ans foot";
 }
 
+/* ===== ボタン(文字の大きさとは別に、--btn で大きさを変える) ===== */
+button {
+  font-size: calc(var(--base-size) * var(--btn, 1));
+  padding: 0.3em 0.8em;
+  color: var(--c-fg);
+  background: linear-gradient(var(--c-btn-1), var(--c-btn-2));
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+button:disabled { opacity: 0.4; }
+
 /* ===== ヘッダー、フッター ===== */
 #head {
   grid-area: head;
@@ -71,7 +92,11 @@ body.h #head { text-align: left; }
   color: var(--c-sub);
 }
 body.h #foot { justify-content: flex-end; }
-#gear { font-size: var(--gear-size); line-height: 1; padding: 0.1em 0.3em; }
+#gear {
+  font-size: calc(var(--gear-size) * var(--btn, 1));
+  line-height: 1;
+  padding: 0.1em 0.3em;
+}
 
 /* ===== カメラ ===== */
 #camBox { grid-area: cam; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -80,7 +105,7 @@ body.h #foot { justify-content: flex-end; }
   flex: 1;
   min-height: 0;
   background: var(--c-finder);
-  border-radius: 0.3em;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 #video {
@@ -108,36 +133,55 @@ body.on #holder { display: none; }
 #ctrl { display: flex; align-items: center; gap: 0.4em; padding-top: 0.3em; }
 #msg { flex: 1; font-size: 0.7em; }
 
-/* ===== 式と答え ===== */
-#ansBox {
-  grid-area: ans;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+/* ===== 式と答え(タブ式。箱の大きさは固定) ===== */
+#ansBox { grid-area: ans; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#tabs { display: flex; gap: 0.2em; }
+.tab {
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--c-tab);
+  box-shadow: none;
+  padding: 0.2em 1em;
+}
+.tab.on { background: var(--c-panel-1); font-weight: bold; }
+#panes {
+  position: relative;
+  flex: 1;
   min-height: 0;
-  overflow: auto;
+  background: linear-gradient(var(--c-panel-1), var(--c-panel-2));
+  border: 1px solid var(--c-line);
+  border-radius: 0 var(--radius) var(--radius) var(--radius);
 }
-#ansInner { margin: auto; max-width: 100%; text-align: center; }
-#exprRow, #ansRow {
+.pane {
+  position: absolute;
+  inset: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.4em;
+  overflow: hidden;
+  visibility: hidden;
+  /* 文字の大きさ = 基準 × ユーザー設定 × 自動調整 */
+  font-size: calc(var(--base-size) * var(--scale, 1) * var(--fit, 1));
 }
-#shiki, #kotae {
-  font-size: 2em;
-  font-weight: bold;
-  line-height: 1.2;
-  min-height: 1.2em;
-}
+.pane.on { visibility: visible; }
+.fitbox { margin: auto; max-width: 100%; text-align: center; }
+
+#exprRow { display: flex; align-items: center; justify-content: center; gap: 0.4em; }
+#shiki, #kotae { font-size: 2em; font-weight: bold; line-height: 1.2; min-height: 1.2em; }
 #shiki.ph { font-size: 1em; font-weight: normal; color: var(--c-sub); line-height: 2.4; }
 #kotae.ph { color: var(--c-sub); }
-#procBox p { margin: 0.3em 0; }
-button { font-size: 1em; padding: 0.3em 0.7em; }
-button:disabled { opacity: 0.35; }
 #yomu { padding: 0.2em 0.4em; }
 #yomu svg { width: var(--play-size); height: var(--play-size); display: block; }
+
+/* 筆算(常に5行) */
+#hissan { display: inline-block; text-align: left; }
+.hr { display: flex; align-items: baseline; gap: 0.8em; line-height: 1.3; }
+.num {
+  font-family: ui-monospace, "Courier New", monospace;
+  font-weight: bold;
+  font-size: 1.6em;
+  white-space: pre;
+}
+.lab { font-size: 0.6em; color: var(--c-sub); }
+.hr:nth-child(2) .num { border-bottom: 2px solid var(--c-fg); }
 
 /* ===== 設定画面(全画面) ===== */
 #panel {
@@ -151,6 +195,7 @@ button:disabled { opacity: 0.35; }
   box-sizing: border-box;
   font-size: clamp(16px, 4.5vmin, 28px);
 }
+#panel button { font-size: 1em; }
 #panelHead { display: flex; justify-content: space-between; align-items: center; }
 .row { margin: 1em 0; }
 .row .name { display: block; font-weight: bold; margin-bottom: 0.2em; }
