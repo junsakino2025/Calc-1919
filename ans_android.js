@@ -2,11 +2,12 @@
 const CONFIG = {
   title: "速算カード",        // ヘッダー: 商品タイトル
   maker: "（製作元）",        // フッター: 製作元
-  version: "v0.3",            // 版
+  version: "v0.4",            // 版
   range: [11, 19],            // 対象の数(この範囲のカードだけ受け付ける)
   pcWidth: 1000,              // この幅以上は、上下配置に固定する(自動のとき)
   scanMs: 200,                // 読み取りの間隔(ミリ秒)
   rescanMs: 1000,             // QRが映らない状態がこの時間続くと、同じカードを再読み取りできる
+  panelCamera: "pause",       // 設定画面を開いた時のカメラ: pause(一時停止して再開) / stop(停止) / keep(そのまま)
   beep: { hz: 880, sec: 0.12, gain: 0.1 },
   text: {
     holder: "ここにカメラ映像が出ます",
@@ -16,6 +17,7 @@ const CONFIG = {
     camStop: "カメラ停止",
     camOff: "停止中",
     camOn: "読み取り中",
+    camPaused: "一時停止中",
     autoStopped: "自動停止しました",
     unsupported: "この端末は非対応です(Android/Chrome用)",
     procShow: "▼計算過程",
@@ -32,10 +34,9 @@ const SETTING_DEFS = [
   { key: "layout", label: "配置", type: "select",
     options: [["auto", "自動"], ["v", "上下"], ["h", "左右"]] },
   { key: "flip", label: "カメラ位置を反転(上↔下、左↔右)", type: "check" },
-  { key: "cam", label: "カメラ枠の大きさ(画面に対する割合)", type: "select",
-    options: [[30, "30%"], [40, "40%"], [50, "50%"], [60, "60%"]] },
+  { key: "cam", label: "カメラ枠の大きさ", type: "select",
+    options: [[30, "小 (30%)"], [40, "中 (40%)"], [50, "大 (50%)"]] },
   { key: "scale", label: "文字の大きさ", type: "step" },
-  { key: "showHF", label: "ヘッダーと製作元を表示", type: "check" },
   { key: "voice", label: "音声の内容", type: "select",
     options: [[0, "0: 式と答え"], [1, "1: +10のまとまり"], [2, "2: +1のまとまり"],
               [3, "3: +10→1"], [4, "4: +1→10"]] },
@@ -48,7 +49,7 @@ const SETTING_DEFS = [
     options: [[0, "しない"], [30, "30秒"], [60, "1分"], [120, "2分"], [300, "5分"]] }
 ];
 const DEFAULT = {
-  layout: "auto", flip: false, cam: 40, scale: 2, showHF: true, voice: 0,
+  layout: "auto", flip: false, cam: 40, scale: 2, voice: 0,
   autoSpeak: false, beep: true, order: "10-1", procOpen: false, autoStop: 60
 };
 
@@ -67,6 +68,7 @@ let procVisible = S.procOpen;
 let lastKey = "";
 let lastSeen = 0;
 let running = false;
+let paused = false;
 let busy = false;
 let timer = null;
 let stream = null;
@@ -88,7 +90,6 @@ function applyLayout() {
   else horizontal = w > h && w < CONFIG.pcWidth;
   document.body.classList.toggle("h", horizontal);
   document.body.classList.toggle("flip", S.flip);
-  document.body.classList.toggle("nohf", !S.showHF);
   const root = document.documentElement.style;
   root.setProperty("--scale", SCALES[S.scale] || 1);
   root.setProperty("--cam", S.cam + "%");
@@ -117,6 +118,7 @@ function render() {
   }
   $("procBox").hidden = !(procVisible && cur);
   $("proc").textContent = procVisible ? T.procHide : T.procShow;
+  $("proc").disabled = !cur;
   $("yomu").disabled = !cur;
 }
 
@@ -188,7 +190,7 @@ function pickCenter(list, v) {
 }
 
 async function tick() {
-  if (busy || !running) return;
+  if (busy || !running || paused) return;
   busy = true;
   try {
     const v = $("video");
@@ -247,6 +249,7 @@ async function startCamera() {
     await v.play();
     document.body.classList.add("on");
     running = true;
+    paused = false;
     lastSeen = Date.now();
     lastKey = "";
     timer = setInterval(tick, CONFIG.scanMs);
@@ -260,6 +263,7 @@ async function startCamera() {
 
 function stopCamera(message) {
   running = false;
+  paused = false;
   clearInterval(timer);
   timer = null;
   if (stream) stream.getTracks().forEach((t) => t.stop());
@@ -366,9 +370,23 @@ function buildPanel() {
 $("gear").onclick = () => {
   buildPanel();
   $("panel").hidden = false;
+  if (running) {
+    if (CONFIG.panelCamera === "pause") {
+      paused = true;
+      $("msg").textContent = T.camPaused;
+    } else if (CONFIG.panelCamera === "stop") {
+      stopCamera();
+    }
+  }
 };
 $("close").onclick = () => {
   $("panel").hidden = true;
+  if (paused) {
+    paused = false;
+    lastSeen = Date.now();
+    lastKey = "";
+    $("msg").textContent = T.camOn;
+  }
 };
 
 // ===== 起動時 =====
@@ -377,7 +395,8 @@ $("credit").textContent = CONFIG.maker + " / " + CONFIG.title + " " + CONFIG.ver
 $("holder").textContent = T.holder;
 $("camera").textContent = T.camStart;
 $("msg").textContent = T.camOff;
-$("yomu").textContent = T.read;
+$("yomu").title = T.read;
+$("yomu").setAttribute("aria-label", T.read);
 
 const p = new URLSearchParams(location.search);
 if (p.has("a") && p.has("b")) {

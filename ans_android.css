@@ -12,6 +12,8 @@
   --fs-vmin: 4.5vmin;                   /* 基準の文字(画面の短辺比) */
   --fs-max: 44px;                       /* 基準の文字の最大 */
   --hf-fs: clamp(12px, 3vmin, 18px);    /* ヘッダー、フッターの文字 */
+  --gear-size: clamp(28px, 7vmin, 44px);/* ⚙の大きさ */
+  --play-size: 1.5em;                   /* 再生マークの大きさ */
 }
 
 html, body { height: 100%; margin: 0; }
@@ -69,8 +71,7 @@ body.h #head { text-align: left; }
   color: var(--c-sub);
 }
 body.h #foot { justify-content: flex-end; }
-body.nohf #head, body.nohf #credit { display: none; }
-body.nohf #foot { justify-content: flex-end; }
+#gear { font-size: var(--gear-size); line-height: 1; padding: 0.1em 0.3em; }
 
 /* ===== カメラ ===== */
 #camBox { grid-area: cam; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -117,6 +118,13 @@ body.on #holder { display: none; }
   overflow: auto;
 }
 #ansInner { margin: auto; max-width: 100%; text-align: center; }
+#exprRow, #ansRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
 #shiki, #kotae {
   font-size: 2em;
   font-weight: bold;
@@ -128,7 +136,8 @@ body.on #holder { display: none; }
 #procBox p { margin: 0.3em 0; }
 button { font-size: 1em; padding: 0.3em 0.7em; }
 button:disabled { opacity: 0.35; }
-#foot button { font-size: 1.3em; padding: 0.1em 0.5em; }
+#yomu { padding: 0.2em 0.4em; }
+#yomu svg { width: var(--play-size); height: var(--play-size); display: block; }
 
 /* ===== 設定画面(全画面) ===== */
 #panel {
