@@ -1,7 +1,32 @@
-const VERSION = "ans_android v0.2";
+// ===== 開発側で調整する値 =====
+const CONFIG = {
+  title: "速算カード",        // ヘッダー: 商品タイトル
+  maker: "（製作元）",        // フッター: 製作元
+  version: "v0.3",            // 版
+  range: [11, 19],            // 対象の数(この範囲のカードだけ受け付ける)
+  pcWidth: 1000,              // この幅以上は、上下配置に固定する(自動のとき)
+  scanMs: 200,                // 読み取りの間隔(ミリ秒)
+  rescanMs: 1000,             // QRが映らない状態がこの時間続くと、同じカードを再読み取りできる
+  beep: { hz: 880, sec: 0.12, gain: 0.1 },
+  text: {
+    holder: "ここにカメラ映像が出ます",
+    idleExpr: "読み取った式を表示します",
+    idleAns: "= ？？？",
+    camStart: "カメラ開始",
+    camStop: "カメラ停止",
+    camOff: "停止中",
+    camOn: "読み取り中",
+    autoStopped: "自動停止しました",
+    unsupported: "この端末は非対応です(Android/Chrome用)",
+    procShow: "▼計算過程",
+    procHide: "▲非表示",
+    read: "読み上げ"
+  }
+};
+const T = CONFIG.text;
 const STORE_KEY = "calc1919_ans_android";
 
-// ===== 選択肢の定義(ここを書き換えると設定画面に反映される) =====
+// ===== ユーザー設定の定義(ここを書き換えると設定画面に反映される) =====
 const SCALES = [0.7, 0.85, 1, 1.2, 1.4, 1.7, 2.0]; // 文字の大きさの段階
 const SETTING_DEFS = [
   { key: "layout", label: "配置", type: "select",
@@ -10,6 +35,7 @@ const SETTING_DEFS = [
   { key: "cam", label: "カメラ枠の大きさ(画面に対する割合)", type: "select",
     options: [[30, "30%"], [40, "40%"], [50, "50%"], [60, "60%"]] },
   { key: "scale", label: "文字の大きさ", type: "step" },
+  { key: "showHF", label: "ヘッダーと製作元を表示", type: "check" },
   { key: "voice", label: "音声の内容", type: "select",
     options: [[0, "0: 式と答え"], [1, "1: +10のまとまり"], [2, "2: +1のまとまり"],
               [3, "3: +10→1"], [4, "4: +1→10"]] },
@@ -22,7 +48,7 @@ const SETTING_DEFS = [
     options: [[0, "しない"], [30, "30秒"], [60, "1分"], [120, "2分"], [300, "5分"]] }
 ];
 const DEFAULT = {
-  layout: "auto", flip: false, cam: 40, scale: 2, voice: 0,
+  layout: "auto", flip: false, cam: 40, scale: 2, showHF: true, voice: 0,
   autoSpeak: false, beep: true, order: "10-1", procOpen: false, autoStop: 60
 };
 
@@ -48,6 +74,10 @@ let det = null;
 let wake = null;
 let audioCtx = null;
 
+function inRange(n) {
+  return n >= CONFIG.range[0] && n <= CONFIG.range[1];
+}
+
 // ===== 配置 =====
 function applyLayout() {
   const w = innerWidth;
@@ -55,9 +85,10 @@ function applyLayout() {
   let horizontal;
   if (S.layout === "h") horizontal = true;
   else if (S.layout === "v") horizontal = false;
-  else horizontal = w > h && w < 1000;
+  else horizontal = w > h && w < CONFIG.pcWidth;
   document.body.classList.toggle("h", horizontal);
   document.body.classList.toggle("flip", S.flip);
+  document.body.classList.toggle("nohf", !S.showHF);
   const root = document.documentElement.style;
   root.setProperty("--scale", SCALES[S.scale] || 1);
   root.setProperty("--cam", S.cam + "%");
@@ -65,21 +96,27 @@ function applyLayout() {
 addEventListener("resize", applyLayout);
 
 // ===== 表示 =====
+function put(id, text, placeholder) {
+  const e = $(id);
+  e.textContent = text;
+  e.classList.toggle("ph", !!placeholder);
+}
+
 function render() {
   if (!cur) {
-    $("shiki").textContent = "[11～19の数A] × [11～19の数B]";
-    $("kotae").textContent = "= [？？？]";
+    put("shiki", T.idleExpr, true);
+    put("kotae", T.idleAns, true);
     $("procBox").innerHTML = "";
   } else {
-    $("shiki").textContent = cur.a + " × " + cur.b;
-    $("kotae").textContent = "= " + cur.ans;
+    put("shiki", cur.a + " × " + cur.b, false);
+    put("kotae", "= " + cur.ans, false);
     const l10 = "(10のまとまり) = (10+" + cur.x + "+" + cur.y + ")×10 = " + cur.juu;
     const l1 = "(1のまとまり) = " + cur.x + "×" + cur.y + " = " + cur.ichi;
     const lines = S.order === "1-10" ? [l1, l10] : [l10, l1];
     $("procBox").innerHTML = lines.map((t) => "<p>" + t + "</p>").join("");
   }
   $("procBox").hidden = !(procVisible && cur);
-  $("proc").textContent = procVisible ? "▲非表示" : "▼計算過程";
+  $("proc").textContent = procVisible ? T.procHide : T.procShow;
   $("yomu").disabled = !cur;
 }
 
@@ -116,12 +153,12 @@ function beep() {
   try {
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
-    o.frequency.value = 880;
-    g.gain.value = 0.1;
+    o.frequency.value = CONFIG.beep.hz;
+    g.gain.value = CONFIG.beep.gain;
     o.connect(g);
     g.connect(audioCtx.destination);
     o.start();
-    o.stop(audioCtx.currentTime + 0.12);
+    o.stop(audioCtx.currentTime + CONFIG.beep.sec);
   } catch (e) {}
 }
 
@@ -131,7 +168,7 @@ function parseCard(text) {
     const q = new URL(text).searchParams;
     const a = Number(q.get("a"));
     const b = Number(q.get("b"));
-    if (a >= 11 && a <= 19 && b >= 11 && b <= 19) return { a: a, b: b };
+    if (inRange(a) && inRange(b)) return { a: a, b: b };
   } catch (e) {}
   return null;
 }
@@ -172,8 +209,8 @@ async function tick() {
       }
     } else {
       const idle = now - lastSeen;
-      if (idle > 1000) lastKey = "";
-      if (S.autoStop > 0 && idle > S.autoStop * 1000) stopCamera("自動停止しました");
+      if (idle > CONFIG.rescanMs) lastKey = "";
+      if (S.autoStop > 0 && idle > S.autoStop * 1000) stopCamera(T.autoStopped);
     }
   } catch (e) {}
   busy = false;
@@ -191,7 +228,7 @@ function unlockScreen() {
 
 async function startCamera() {
   if (!("BarcodeDetector" in window)) {
-    $("msg").textContent = "この端末は非対応です(Android/Chrome用)";
+    $("msg").textContent = T.unsupported;
     return;
   }
   try {
@@ -212,9 +249,9 @@ async function startCamera() {
     running = true;
     lastSeen = Date.now();
     lastKey = "";
-    timer = setInterval(tick, 200);
-    $("camera").textContent = "カメラ停止";
-    $("msg").textContent = "読み取り中";
+    timer = setInterval(tick, CONFIG.scanMs);
+    $("camera").textContent = T.camStop;
+    $("msg").textContent = T.camOn;
     lockScreen();
   } catch (e) {
     stopCamera("エラー: " + e.message);
@@ -230,8 +267,8 @@ function stopCamera(message) {
   $("video").srcObject = null;
   document.body.classList.remove("on");
   unlockScreen();
-  $("camera").textContent = "カメラ開始";
-  $("msg").textContent = message || "停止中";
+  $("camera").textContent = T.camStart;
+  $("msg").textContent = message || T.camOff;
 }
 
 $("camera").onclick = () => {
@@ -322,7 +359,7 @@ function buildPanel() {
   };
   const ver = document.createElement("p");
   ver.className = "ver";
-  ver.textContent = "版: " + VERSION;
+  ver.textContent = "版: ans_android " + CONFIG.version;
   body.append(reset, ver);
 }
 
@@ -335,11 +372,18 @@ $("close").onclick = () => {
 };
 
 // ===== 起動時 =====
+$("title").textContent = CONFIG.title;
+$("credit").textContent = CONFIG.maker + " / " + CONFIG.title + " " + CONFIG.version;
+$("holder").textContent = T.holder;
+$("camera").textContent = T.camStart;
+$("msg").textContent = T.camOff;
+$("yomu").textContent = T.read;
+
 const p = new URLSearchParams(location.search);
 if (p.has("a") && p.has("b")) {
   const a = Number(p.get("a"));
   const b = Number(p.get("b"));
-  if (a >= 11 && a <= 19 && b >= 11 && b <= 19) setCard(a, b);
+  if (inRange(a) && inRange(b)) setCard(a, b);
 }
 applyLayout();
 render();

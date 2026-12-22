@@ -7,27 +7,33 @@
 <link rel="stylesheet" href="./ans_android.css">
 </head>
 <body>
-<div id="main">
+<div id="app">
+  <header id="head"><span id="title"></span></header>
   <div id="camBox">
     <div id="finder">
       <video id="video" playsinline muted></video>
-      <div id="holder">ここにカメラ映像が出ます</div>
+      <div id="holder"></div>
     </div>
     <div id="ctrl">
-      <button id="camera">カメラ開始</button>
-      <span id="msg">停止中</span>
-      <button id="gear">⚙設定</button>
+      <button id="camera"></button>
+      <span id="msg"></span>
     </div>
   </div>
   <div id="ansBox">
-    <div id="shiki"></div>
-    <div id="kotae"></div>
-    <div id="btns">
-      <button id="proc">▼計算過程</button>
-      <button id="yomu" disabled>読み上げ</button>
+    <div id="ansInner">
+      <div id="shiki"></div>
+      <div id="kotae"></div>
+      <div id="btns">
+        <button id="proc"></button>
+        <button id="yomu" disabled></button>
+      </div>
+      <div id="procBox" hidden></div>
     </div>
-    <div id="procBox" hidden></div>
   </div>
+  <footer id="foot">
+    <span id="credit"></span>
+    <button id="gear">⚙</button>
+  </footer>
 </div>
 <div id="panel" hidden>
   <div id="panelHead">

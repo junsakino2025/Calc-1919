@@ -1,33 +1,84 @@
+/* ===== 開発側で調整する値 ===== */
+:root {
+  --max-w: 720px;                       /* 縦画面・PCの最大幅 */
+  --pad: 0.4em;                         /* 外側の余白 */
+  --gap: 0.4em;                         /* 部品どうしの間隔 */
+  --c-bg: #fff;                         /* 背景色 */
+  --c-fg: #111;                         /* 文字色 */
+  --c-sub: #777;                        /* 薄い文字色 */
+  --c-finder: #222;                     /* カメラ枠の色 */
+  --c-line: #888;                       /* 枠線の色 */
+  --fs-min: 16px;                       /* 基準の文字の最小 */
+  --fs-vmin: 4.5vmin;                   /* 基準の文字(画面の短辺比) */
+  --fs-max: 44px;                       /* 基準の文字の最大 */
+  --hf-fs: clamp(12px, 3vmin, 18px);    /* ヘッダー、フッターの文字 */
+}
+
 html, body { height: 100%; margin: 0; }
-body { font-family: sans-serif; overflow: hidden; }
+body {
+  font-family: sans-serif;
+  background: var(--c-bg);
+  color: var(--c-fg);
+  overflow: hidden;
+}
 
-#main {
+/* ===== 全体の配置(ここで並びを決める) ===== */
+#app {
   height: 100dvh;
-  display: flex;
-  flex-direction: column;
+  max-width: var(--max-w);
+  margin: 0 auto;
   box-sizing: border-box;
-  padding: 0.4em;
-  gap: 0.4em;
-  font-size: calc(var(--scale, 1) * clamp(16px, 4.5vmin, 44px));
+  padding: var(--pad);
+  display: grid;
+  gap: var(--gap);
+  font-size: calc(var(--scale, 1) * clamp(var(--fs-min), var(--fs-vmin), var(--fs-max)));
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto var(--cam, 40%) minmax(0, 1fr) auto;
+  grid-template-areas: "head" "cam" "ans" "foot";
 }
-body.flip #main { flex-direction: column-reverse; }
-body.h #main { flex-direction: row; }
-body.h.flip #main { flex-direction: row-reverse; }
+body.flip #app {
+  grid-template-rows: auto minmax(0, 1fr) var(--cam, 40%) auto;
+  grid-template-areas: "head" "ans" "cam" "foot";
+}
+body.h #app {
+  max-width: none;
+  grid-template-columns: var(--cam, 40%) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head ans" "cam ans" "cam foot";
+}
+body.h.flip #app {
+  grid-template-columns: minmax(0, 1fr) var(--cam, 40%);
+  grid-template-areas: "head cam" "ans cam" "ans foot";
+}
 
-#camBox {
-  flex: 0 0 var(--cam, 40%);
+/* ===== ヘッダー、フッター ===== */
+#head {
+  grid-area: head;
+  text-align: center;
+  font-size: var(--hf-fs);
+  font-weight: bold;
+}
+body.h #head { text-align: left; }
+#foot {
+  grid-area: foot;
   display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  font-size: var(--hf-fs);
+  color: var(--c-sub);
 }
-#ansBox { flex: 1; min-width: 0; min-height: 0; overflow: auto; }
+body.h #foot { justify-content: flex-end; }
+body.nohf #head, body.nohf #credit { display: none; }
+body.nohf #foot { justify-content: flex-end; }
 
+/* ===== カメラ ===== */
+#camBox { grid-area: cam; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #finder {
   position: relative;
   flex: 1;
   min-height: 0;
-  background: #222;
+  background: var(--c-finder);
   border-radius: 0.3em;
   overflow: hidden;
 }
@@ -48,26 +99,44 @@ body.h.flip #main { flex-direction: row-reverse; }
   text-align: center;
   color: #ccc;
   font-size: 0.8em;
-  border: 2px dashed #888;
+  border: 2px dashed var(--c-line);
   box-sizing: border-box;
 }
 body.on #video { visibility: visible; }
 body.on #holder { display: none; }
-
 #ctrl { display: flex; align-items: center; gap: 0.4em; padding-top: 0.3em; }
 #msg { flex: 1; font-size: 0.7em; }
 
-#shiki, #kotae { font-size: 2em; font-weight: bold; line-height: 1.2; }
+/* ===== 式と答え ===== */
+#ansBox {
+  grid-area: ans;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+#ansInner { margin: auto; max-width: 100%; text-align: center; }
+#shiki, #kotae {
+  font-size: 2em;
+  font-weight: bold;
+  line-height: 1.2;
+  min-height: 1.2em;
+}
+#shiki.ph { font-size: 1em; font-weight: normal; color: var(--c-sub); line-height: 2.4; }
+#kotae.ph { color: var(--c-sub); }
 #procBox p { margin: 0.3em 0; }
 button { font-size: 1em; padding: 0.3em 0.7em; }
 button:disabled { opacity: 0.35; }
+#foot button { font-size: 1.3em; padding: 0.1em 0.5em; }
 
+/* ===== 設定画面(全画面) ===== */
 #panel {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: #fff;
-  color: #000;
+  background: var(--c-bg);
+  color: var(--c-fg);
   overflow: auto;
   padding: 0.6em;
   box-sizing: border-box;
@@ -81,4 +150,4 @@ button:disabled { opacity: 0.35; }
 .row input[type=checkbox] { width: 1.4em; height: 1.4em; }
 .step { display: flex; align-items: center; gap: 0.8em; }
 .step button { width: 2.4em; }
-.ver { font-size: 0.7em; color: #666; }
+.ver { font-size: 0.7em; color: var(--c-sub); }
