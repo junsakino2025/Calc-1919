@@ -30,7 +30,7 @@
     <div id="panes">
       <!-- 解答: 問題と答えの3行 -->
       <div id="pane1" class="pane on">
-        <div class="body fz">
+        <div class="body fz" data-group="ans">
           <div class="fitbox"><div id="hissan3" class="hg"></div></div>
         </div>
         <div class="side">
@@ -43,7 +43,7 @@
       </div>
       <!-- 説明: まとまりの式 -->
       <div id="pane2" class="pane">
-        <div class="body fz">
+        <div class="body fz" data-group="setsumei">
           <div id="setsumei" class="fitbox sm"></div>
         </div>
         <div class="side">
@@ -57,11 +57,17 @@
       <!-- 筆算: 簡易表示と詳細表示 -->
       <div id="pane3" class="pane">
         <div class="body two">
-          <div class="half fz">
-            <div class="fitbox"><div id="hissanS" class="hg"></div></div>
+          <div class="half">
+            <div id="hdrS" class="hdr"></div>
+            <div class="fz" data-group="hissan">
+              <div class="fitbox"><div id="hissanS" class="hg"></div></div>
+            </div>
           </div>
-          <div class="half fz">
-            <div class="fitbox"><div id="hissanD" class="hg"></div></div>
+          <div class="half">
+            <div id="hdrD" class="hdr"></div>
+            <div class="fz" data-group="hissan">
+              <div class="fitbox"><div id="hissanD" class="hg"></div></div>
+            </div>
           </div>
         </div>
       </div>
@@ -82,9 +88,9 @@
   <div id="panelBody"></div>
 </div>
 
-<script src="ans_config.js"></script>
-<script src="ans_calc.js"></script>
-<script src="ans_view.js"></script>
-<script src="ans_camera.js"></script>
+<script src="./ans_config.js"></script>
+<script src="./ans_calc.js"></script>
+<script src="./ans_view.js"></script>
+<script src="./ans_camera.js"></script>
 </body>
 </html>
