@@ -11,8 +11,11 @@
   --gear-size: clamp(28px, 7vmin, 44px);   /* ⚙の大きさ */
   --btn: 1;                                /* ボタン全般の倍率 */
   --msg-scale: 0.9;                        /* カメラの状態文字の大きさ(ボタン文字に対する倍率) */
-  --sub-btn-fs: clamp(14px, 3.6vmin, 22px);/* 補助ボタン、設定タブの文字(固定) */
+  --sub-btn-fs: clamp(14px, 3.6vmin, 22px);/* 補助ボタン、タブ、閉じるボタンの文字(固定) */
+  --close-w: 50%;                          /* 閉じるボタンの幅(親に対する割合) */
   --hdr-fs: clamp(11px, 2.8vmin, 16px);    /* 筆算の見出しの文字(固定) */
+  --pair-w: 92%;                           /* 「表示の箱＋ボタンの箱」全体の幅 */
+  --btnbox-ratio: 0.3;                     /* ボタンの箱の幅(表示の箱に対する倍率) */
   --play-size: clamp(52px, 13vmin, 84px);  /* 再生ボタンの直径 */
   --font-num: sans-serif;                  /* 数字のフォント(JSの設定で上書きされる) */
   --hg-size: 1.8em;                        /* 筆算の数字の大きさ(基準に対する倍率) */
@@ -91,6 +94,14 @@ button {
 }
 button:disabled { opacity: 0.4; }
 
+/* 閉じるボタン(設定画面と、詳しい計算の層で共通) */
+.closebtn {
+  width: var(--close-w);
+  max-width: 100%;
+  font-size: var(--sub-btn-fs);
+  padding: 0.5em 0;
+}
+
 /* ===== ヘッダー、フッター ===== */
 #head {
   grid-area: head;
@@ -160,23 +171,53 @@ body.on #holder { display: none; }
   text-align: center;
 }
 
-/* ===== 解答の欄(箱の大きさは固定) ===== */
-#ansBox {
-  grid-area: ans;
-  display: flex;
-  flex-direction: column;
+/* ===== 解答の欄(タブと表示箱。箱の大きさは固定) ===== */
+#ansBox { grid-area: ans; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#tabs { display: flex; gap: 0.2em; }
+.tab {
+  flex: 1;
   min-width: 0;
+  font-size: var(--sub-btn-fs);
+  padding: 0.35em 0.2em;
+  white-space: nowrap;
+  overflow: hidden;
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--c-tab);
+  box-shadow: none;
+}
+.tab.on { background: var(--c-panel-1); font-weight: bold; }
+#panes {
+  position: relative;
+  flex: 1;
   min-height: 0;
   background: linear-gradient(var(--c-panel-1), var(--c-panel-2));
   border: 1px solid var(--c-line);
-  border-radius: var(--radius);
+  border-radius: 0 0 var(--radius) var(--radius);
 }
-#ansMain { flex: 1; min-height: 0; display: flex; }
+.pane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  visibility: hidden;
+}
+.pane.on { visibility: visible; }
 #btnDetail {
   flex: 0 0 auto;
   align-self: center;
-  margin: 0.2em 0 0.4em;
+  margin: 0.4em 0 0.2em;
   font-size: var(--sub-btn-fs);
+}
+
+/* 表示の箱とボタンの箱を、1組にして中央に置く */
+.pair { display: flex; width: var(--pair-w); margin: 0 auto; }
+.disp { flex: 1 1 0%; min-width: 0; }
+.btnbox {
+  flex: var(--btnbox-ratio) 1 0%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* 文字の大きさ = 基準 × ユーザー設定 × 自動調整(グループごと) */
@@ -186,20 +227,7 @@ body.on #holder { display: none; }
   overflow: hidden;
   font-size: calc(var(--base-size) * var(--scale, 1) * var(--fit, 1));
 }
-.body { flex: 1; min-width: 0; display: flex; overflow: hidden; }
-.half { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
-.half + .half { border-left: 1px solid var(--c-line); }
-.half > .fz { flex: 1; min-height: 0; }
-.hdr {
-  flex: 0 0 auto;
-  font-size: var(--hdr-fs);
-  text-align: center;
-  color: var(--c-sub);
-  padding: 0.3em 0.2em 0;
-}
-.hdr:empty { display: none; }
 .fitbox { margin: auto; max-width: 100%; text-align: center; }
-.side { flex: 0 0 auto; display: flex; align-items: center; padding: 0 0.5em; }
 
 /* 再生ボタン(丸形) */
 .play {
@@ -228,8 +256,7 @@ body.on #holder { display: none; }
   font-size: var(--base-size);
 }
 #detail[hidden] { display: none; }
-#detailHead { flex: 0 0 auto; display: flex; justify-content: center; }
-#detailHead button { font-size: var(--sub-btn-fs); }
+#detailHead, #detailFoot { flex: 0 0 auto; display: flex; justify-content: center; }
 #detailBody {
   flex: 1;
   min-height: 0;
@@ -237,11 +264,11 @@ body.on #holder { display: none; }
   max-width: var(--max-w);
   margin: 0 auto;
   display: flex;
-  flex-direction: column;       /* 縦画面: 説明が上、筆算が下 */
+  flex-direction: column;       /* 縦画面: 上から下へ */
   gap: var(--gap);
 }
 body.h #detailBody {
-  flex-direction: row;          /* 横画面: 説明が左、筆算が右 */
+  flex-direction: row;          /* 横画面: 左から右へ */
   max-width: none;
 }
 .dbox {
@@ -254,6 +281,23 @@ body.h #detailBody {
   border: 1px solid var(--c-line);
   border-radius: var(--radius);
 }
+/* 並び順(設定「詳細の並び」。初期は、計算手順が先) */
+#boxSteps { order: 1; }
+#boxHissan { order: 2; }
+body.dh #boxSteps { order: 2; }
+body.dh #boxHissan { order: 1; }
+
+.half { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.half + .half { border-left: 1px solid var(--c-line); }
+.half > .fz { flex: 1; min-height: 0; }
+.hdr {
+  flex: 0 0 auto;
+  font-size: var(--hdr-fs);
+  text-align: center;
+  color: var(--c-sub);
+  padding: 0.3em 0.2em 0;
+}
+.hdr:empty { display: none; }
 
 /* ===== 筆算(桁ごとのマス目) ===== */
 .hg {
@@ -276,28 +320,31 @@ body.h #detailBody {
   border-top: var(--line-w) solid var(--c-fg);
 }
 
-/* ===== 説明(まとまりの式) ===== */
+/* ===== 計算手順(まとまりの式) ===== */
 .sm { text-align: left; }
 .sm .blk { margin: 0.35em 0; }
 .sm .t { font-size: 0.7em; color: var(--c-sub); }
 .sm .f { font-family: var(--font-num); font-size: 1.3em; font-weight: bold; white-space: nowrap; }
 
-/* ===== 設定画面(全画面) ===== */
+/* ===== 設定画面(全画面。上下のボタンは固定、中身だけスクロール) ===== */
 #panel {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: var(--c-bg);
-  color: var(--c-fg);
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
   padding: 0.6em;
   box-sizing: border-box;
+  background: var(--c-bg);
+  color: var(--c-fg);
   font-size: clamp(16px, 4.5vmin, 28px);
 }
 #panel[hidden] { display: none; }
 #panel button { font-size: 1em; }
-#panelHead { display: flex; justify-content: space-between; align-items: center; }
-#panelTabs { display: flex; gap: 0.2em; margin-top: 0.5em; }
+#panel .closebtn { font-size: var(--sub-btn-fs); }
+#panelHead { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0.2em; }
+#panelFoot { flex: 0 0 auto; display: flex; justify-content: center; padding-top: 0.5em; }
+#panelTabs { flex: 0 0 auto; display: flex; gap: 0.2em; margin-top: 0.5em; }
 #panel .ptab {
   min-width: 0;
   font-size: var(--sub-btn-fs);
@@ -311,6 +358,9 @@ body.h #detailBody {
 }
 #panel .ptab.on { background: var(--c-panel-1); font-weight: bold; }
 #panelBody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
   background: var(--c-panel-1);
   border: 1px solid var(--c-line);
   padding: 0 0.6em 0.6em;

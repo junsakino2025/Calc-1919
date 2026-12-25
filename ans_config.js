@@ -2,7 +2,7 @@
 const CONFIG = {
   title: "速算カード",        // ヘッダー: 商品タイトル
   maker: "（製作元）",        // フッター: 製作元
-  version: "v0.8",            // 版
+  version: "v0.9",            // 版
   range: [11, 19],            // 対象の数(この範囲のカードだけ受け付ける)
   pcWidth: 1000,              // この幅以上は、上下配置に固定する(自動のとき)
   scanMs: 200,                // 読み取りの間隔(ミリ秒)
@@ -16,15 +16,18 @@ const CONFIG = {
     is: "は",
     sep: "。",
     plus: "たす",
-    total: "simple"           // 説明の合計の読み方: none(読まない) / simple(合計は288) / formula(48たす240は288)
+    total: "simple"           // 計算手順の合計の読み方: none(読まない) / simple(合計は288) / formula(48たす240は288)
   },
   text: {
     holder: "ここにカメラ映像が出ます",
+    tabAns: "解答",
+    tabHS: "筆算(簡略版)",
+    tabHD: "筆算(詳細版)",
     btnDetail: "詳しい計算の説明",
     close: "閉じる",
     settings: "設定",
-    hdrShort: "短く書くと…",   // 筆算の左の見出し(空にすると消える)
-    hdrLong: "詳しく書くと…",  // 筆算の右の見出し(空にすると消える)
+    hdrShort: "短く書くと…",   // 詳しい計算の層: 筆算の左の見出し(空にすると消える)
+    hdrLong: "詳しく書くと…",  // 詳しい計算の層: 筆算の右の見出し(空にすると消える)
     signMul: "×",
     signEq: "＝",
     signArrow: "→",
@@ -77,13 +80,19 @@ const SETTING_DEFS = [
   { key: "autoStop", tab: "view", label: "自動停止", type: "select",
     hint: "カードを映さない時間が続くと、カメラを止める",
     options: [[0, "しない"], [30, "30秒"], [60, "1分"], [120, "2分"], [300, "5分"]] },
+  { key: "detailOrder", tab: "view", label: "詳細の並び", type: "select",
+    hint: "詳しい計算の説明で、上(左)に出す方",
+    options: [["steps", "計算手順 → 筆算"], ["hissan", "筆算 → 計算手順"]] },
 
   { key: "txt", tab: "text", label: "文字の大きさ", type: "step",
     hint: "式と答え、詳しい説明の文字の大きさ" },
   { key: "calcOrder", tab: "text", label: "計算順序", type: "select",
-    hint: "筆算、説明、読み上げの順序",
+    hint: "筆算、計算手順、読み上げの順序",
     options: [["1-10", "1のまとまり → 10のまとまり"],
               ["10-1", "10のまとまり → 1のまとまり"]] },
+  { key: "hissanTab", tab: "text", label: "筆算タブの表示", type: "select",
+    hint: "解答欄の[筆算]タブに出す表示",
+    options: [["simple", "簡略版"], ["detail", "詳細版"]] },
   { key: "beep", tab: "text", label: "読み取り音", type: "check",
     hint: "カードを読み取った時に、短い音を鳴らす" },
   { key: "autoSpeak", tab: "text", label: "読み取り後に自動で読み上げ", type: "check",
@@ -93,13 +102,13 @@ const SETTING_DEFS = [
   { key: "font", tab: "info", dev: true, label: "[開発] 数字のフォント", type: "select",
     hint: "数字のフォントを、比べる",
     options: FONTS.map((f) => [f[0], f[1]]) },
-  { key: "voiceTotal", tab: "info", dev: true, label: "[開発] 説明の合計の読み方", type: "select",
-    hint: "説明の再生で、合計をどう読むか",
+  { key: "voiceTotal", tab: "info", dev: true, label: "[開発] 計算手順の合計の読み方", type: "select",
+    hint: "計算手順の再生で、合計をどう読むか",
     options: [["none", "読まない"], ["simple", "合計は288"], ["formula", "48たす240は288"]] }
 ];
 const DEFAULT = {
-  layout: "auto", flip: false, cam: 40, txt: 0, calcOrder: "1-10",
-  autoSpeak: false, beep: true, autoStop: 60,
+  layout: "auto", flip: false, cam: 40, autoStop: 60, detailOrder: "steps",
+  txt: 0, calcOrder: "1-10", hissanTab: "simple", beep: true, autoSpeak: false,
   font: CONFIG.font, voiceTotal: CONFIG.voice.total
 };
 

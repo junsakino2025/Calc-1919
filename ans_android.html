@@ -22,16 +22,34 @@
   </div>
 
   <div id="ansBox">
-    <div id="ansMain">
-      <div class="body fz" data-group="ans">
-        <div class="fitbox"><div id="hissan3" class="hg"></div></div>
+    <div id="tabs">
+      <button id="tab1" class="tab on"></button>
+      <button id="tab2" class="tab" disabled></button>
+    </div>
+    <div id="panes">
+      <!-- 解答: 問題と答えの3行 -->
+      <div id="pane1" class="pane on">
+        <div class="pair">
+          <div class="disp fz" data-group="ans">
+            <div class="fitbox"><div id="hissan3" class="hg"></div></div>
+          </div>
+          <div class="btnbox">
+            <button id="yomu1" class="play" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 4.5v15l12-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
-      <div class="side">
-        <button id="yomu1" class="play" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M7 4.5v15l12-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-          </svg>
-        </button>
+      <!-- 筆算: 簡略版か詳細版(設定で選ぶ)。再生ボタンの場所は空けておく -->
+      <div id="pane2" class="pane">
+        <div class="pair">
+          <div class="disp fz" data-group="tabhissan">
+            <div class="fitbox"><div id="hissanTab" class="hg"></div></div>
+          </div>
+          <div class="btnbox"></div>
+        </div>
       </div>
     </div>
     <button id="btnDetail" disabled></button>
@@ -46,22 +64,24 @@
 <!-- 詳しい計算の説明(手前に出る層) -->
 <div id="detail" hidden>
   <div id="detailHead">
-    <button id="detailClose"></button>
+    <button id="detailClose" class="closebtn"></button>
   </div>
   <div id="detailBody">
-    <div class="dbox">
-      <div class="body fz" data-group="setsumei">
-        <div id="setsumei" class="fitbox sm"></div>
-      </div>
-      <div class="side">
-        <button id="yomu2" class="play" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M7 4.5v15l12-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-          </svg>
-        </button>
+    <div id="boxSteps" class="dbox">
+      <div class="pair">
+        <div class="disp fz" data-group="steps">
+          <div id="setsumei" class="fitbox sm"></div>
+        </div>
+        <div class="btnbox">
+          <button id="yomu2" class="play" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 4.5v15l12-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
-    <div class="dbox">
+    <div id="boxHissan" class="dbox">
       <div class="half">
         <div id="hdrS" class="hdr"></div>
         <div class="fz" data-group="hissan">
@@ -76,16 +96,22 @@
       </div>
     </div>
   </div>
+  <div id="detailFoot">
+    <button id="detailClose2" class="closebtn"></button>
+  </div>
 </div>
 
 <!-- 設定画面 -->
 <div id="panel" hidden>
   <div id="panelHead">
     <b id="panelTitle"></b>
-    <button id="close"></button>
+    <button id="close" class="closebtn"></button>
   </div>
   <div id="panelTabs"></div>
   <div id="panelBody"></div>
+  <div id="panelFoot">
+    <button id="close2" class="closebtn"></button>
+  </div>
 </div>
 
 <script src="./ans_config.js"></script>

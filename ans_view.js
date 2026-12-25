@@ -1,5 +1,6 @@
 // ===== 状態 =====
 let cur = null;                    // 今のカード(calcの結果)
+let tab = 0;                       // 解答欄のタブ: 0=解答 / 1=筆算
 let ptab = SETTING_TABS[0].id;     // 設定画面で開いているタブ
 
 // ===== 配置 =====
@@ -12,6 +13,7 @@ function applyLayout() {
   else horizontal = w > h && w < CONFIG.pcWidth;
   document.body.classList.toggle("h", horizontal);
   document.body.classList.toggle("flip", S.flip);
+  document.body.classList.toggle("dh", S.detailOrder === "hissan");
   const root = document.documentElement.style;
   root.setProperty("--scale", SCALES[S.txt] || 1);
   root.setProperty("--cam", S.cam + "%");
@@ -76,7 +78,7 @@ function hissan3(c) {
   );
 }
 
-// 筆算(左): 簡易表示
+// 筆算: 簡易表示(簡略版)
 function hissanSimple(c) {
   const r1 =
     cl("") + cl("") + cl(digit(c.ichi, 1), "carry faint") + cl(digit(c.ichi, 0));
@@ -92,7 +94,7 @@ function hissanSimple(c) {
   );
 }
 
-// 筆算(右): 詳細表示
+// 筆算: 詳細表示(詳細版)
 function hissanDetail(c) {
   const r1 = row("", "", digit(c.ichi, 1), digit(c.ichi, 0));
   const r10 = row("", digit(c.juu, 2), digit(c.juu, 1), digit(c.juu, 0));
@@ -107,7 +109,7 @@ function hissanDetail(c) {
   );
 }
 
-// 説明: まとまりの式
+// 計算手順: まとまりの式
 function block(title, formula) {
   return '<div class="blk"><div class="t">' + title + '</div><div class="f">' + formula + "</div></div>";
 }
@@ -157,19 +159,35 @@ $("yomu1").onclick = speakAnswer;
 $("yomu2").onclick = () => { if (cur) speak(setsumeiVoice()); };
 
 // ===== 表示 =====
+function showTab() {
+  $("pane1").classList.toggle("on", tab === 0);
+  $("pane2").classList.toggle("on", tab === 1);
+  $("tab1").classList.toggle("on", tab === 0);
+  $("tab2").classList.toggle("on", tab === 1);
+}
+
 function render() {
+  const detail = S.hissanTab === "detail";
   $("hissan3").innerHTML = hissan3(cur);
+  $("hissanTab").innerHTML = cur ? (detail ? hissanDetail(cur) : hissanSimple(cur)) : "";
+  $("tab2").textContent = detail ? T.tabHD : T.tabHS;
   $("setsumei").innerHTML = cur ? setsumeiHtml(cur) : "";
   $("hissanS").innerHTML = cur ? hissanSimple(cur) : "";
   $("hissanD").innerHTML = cur ? hissanDetail(cur) : "";
-  ["btnDetail", "yomu1", "yomu2"].forEach((id) => { $(id).disabled = !cur; });
+  ["tab2", "btnDetail", "yomu1", "yomu2"].forEach((id) => { $(id).disabled = !cur; });
+  if (!cur) tab = 0;
+  showTab();
   fit();
 }
 
 function setCard(a, b) {
   cur = calc(a, b);
+  tab = 0; // 読み取り直後は、必ず「解答」のタブ
   render();
 }
+
+$("tab1").onclick = () => { tab = 0; showTab(); };
+$("tab2").onclick = () => { tab = 1; showTab(); };
 
 // ===== 詳しい計算の説明(手前に出る層) =====
 function openDetail() {
@@ -185,6 +203,7 @@ function closeDetail() {
 }
 $("btnDetail").onclick = openDetail;
 $("detailClose").onclick = closeDetail;
+$("detailClose2").onclick = closeDetail;
 
 // ===== 診断表示(開発用) =====
 function diagText() {
@@ -316,22 +335,25 @@ function buildPanel() {
   }
 }
 
-$("gear").onclick = () => {
+function openPanel() {
   buildPanel();
   $("panel").hidden = false;
   onPanelOpen();   // ans_camera.js
-};
-$("close").onclick = () => {
+}
+function closePanel() {
   $("panel").hidden = true;
   onPanelClose();  // ans_camera.js
-};
+}
+$("gear").onclick = openPanel;
+$("close").onclick = closePanel;
+$("close2").onclick = closePanel;
 
 // ===== 起動時 =====
 $("title").textContent = CONFIG.title;
 $("credit").textContent = CONFIG.maker + " / " + CONFIG.title + " " + CONFIG.version;
+$("tab1").textContent = T.tabAns;
 $("btnDetail").textContent = T.btnDetail;
-$("detailClose").textContent = T.close;
-$("close").textContent = T.close;
+["detailClose", "detailClose2", "close", "close2"].forEach((id) => { $(id).textContent = T.close; });
 $("panelTitle").textContent = T.settings;
 $("hdrS").textContent = T.hdrShort;
 $("hdrD").textContent = T.hdrLong;
