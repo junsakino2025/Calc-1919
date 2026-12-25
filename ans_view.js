@@ -4,6 +4,10 @@ let tab = 0;                       // 解答欄のタブ: 0=解答 / 1=筆算
 let ptab = SETTING_TABS[0].id;     // 設定画面で開いているタブ
 
 // ===== 配置 =====
+function devValue(d) {
+  return S.dev[d.key] !== undefined ? S.dev[d.key] : d.def;
+}
+
 function applyLayout() {
   const w = innerWidth;
   const h = innerHeight;
@@ -18,6 +22,10 @@ function applyLayout() {
   root.setProperty("--scale", SCALES[S.txt] || 1);
   root.setProperty("--cam", S.cam + "%");
   root.setProperty("--font-num", (FONTS.find((f) => f[0] === S.font) || FONTS[0])[2]);
+  DEV_ADJUST.forEach((d) => {
+    const v = devValue(d);
+    root.setProperty(d.v, d.css ? d.css(v) : String(v) + (d.unit || ""));
+  });
   fit();
 }
 addEventListener("resize", applyLayout);
@@ -64,7 +72,7 @@ function line() {
   return '<span class="ln"></span>';
 }
 
-// 解答の欄: 問題2行と答え1行(読み込み前は、薄い「？」)
+// 解答: 問題2行と答え1行(読み込み前は、薄い「？」)
 function hissan3(c) {
   const ph = !c;
   const f = ph ? "faint" : "";
@@ -158,6 +166,14 @@ function speakAnswer() {
 $("yomu1").onclick = speakAnswer;
 $("yomu2").onclick = () => { if (cur) speak(setsumeiVoice()); };
 
+// 自動音声のスイッチ(設定画面の「自動読み上げ」と連動)
+function updateSwc() {
+  $("swcOff").classList.toggle("on", !S.autoSpeak);
+  $("swcOn").classList.toggle("on", !!S.autoSpeak);
+}
+$("swcOff").onclick = () => { S.autoSpeak = false; saveS(); updateSwc(); };
+$("swcOn").onclick = () => { S.autoSpeak = true; saveS(); updateSwc(); };
+
 // ===== 表示 =====
 function showTab() {
   $("pane1").classList.toggle("on", tab === 0);
@@ -176,6 +192,7 @@ function render() {
   $("hissanD").innerHTML = cur ? hissanDetail(cur) : "";
   ["tab2", "btnDetail", "yomu1", "yomu2"].forEach((id) => { $(id).disabled = !cur; });
   if (!cur) tab = 0;
+  updateSwc();
   showTab();
   fit();
 }
@@ -189,7 +206,7 @@ function setCard(a, b) {
 $("tab1").onclick = () => { tab = 0; showTab(); };
 $("tab2").onclick = () => { tab = 1; showTab(); };
 
-// ===== 詳しい計算の説明(手前に出る層) =====
+// ===== 計算手順(手前に出る層) =====
 function openDetail() {
   if (!cur) return;
   $("detail").hidden = false;
@@ -205,7 +222,7 @@ $("btnDetail").onclick = openDetail;
 $("detailClose").onclick = closeDetail;
 $("detailClose2").onclick = closeDetail;
 
-// ===== 診断表示(開発用) =====
+// ===== 診断表示と、決めた値の一覧(開発用) =====
 function diagText() {
   const size = (id) => $(id).clientWidth + "x" + $(id).clientHeight;
   const fits = Array.prototype.map.call(
@@ -221,6 +238,9 @@ function diagText() {
     "\nページ高さ " + de.scrollHeight + " / " + de.clientHeight + "  scrollY=" + scrollY
   );
 }
+function devValuesText() {
+  return DEV_ADJUST.map((d) => d.v + ": " + devValue(d) + (d.unit || "")).join("\n");
+}
 
 // ===== 設定画面(全画面、タブ付き) =====
 function changed() {
@@ -229,12 +249,104 @@ function changed() {
   render();
 }
 
-function addHint(parent, d) {
-  if (!d.hint) return;
+function addHint(parent, text) {
+  if (!text) return;
   const h = document.createElement("div");
   h.className = "hint";
-  h.textContent = d.hint;
+  h.textContent = text;
   parent.append(h);
+}
+
+// 通常の設定項目の1行
+function makeRow(d) {
+  const row = document.createElement("div");
+  row.className = "row";
+  if (d.type === "check") {
+    const lab = document.createElement("label");
+    lab.className = "chk";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = S[d.key];
+    cb.onchange = () => { S[d.key] = cb.checked; changed(); };
+    lab.append(cb, document.createTextNode(d.label));
+    row.append(lab);
+    addHint(row, d.hint);
+    return row;
+  }
+  const name = document.createElement("span");
+  name.className = "name";
+  name.textContent = d.label;
+  row.append(name);
+  addHint(row, d.hint);
+  if (d.type === "select") {
+    const sel = document.createElement("select");
+    d.options.forEach(([v, t]) => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = t;
+      sel.append(o);
+    });
+    sel.value = S[d.key];
+    const isNum = typeof DEFAULT[d.key] === "number";
+    sel.onchange = () => {
+      S[d.key] = isNum ? Number(sel.value) : sel.value;
+      changed();
+    };
+    row.append(sel);
+  } else if (d.type === "step") {
+    const box = document.createElement("div");
+    box.className = "step";
+    const minus = document.createElement("button");
+    minus.textContent = "－";
+    const label = document.createElement("span");
+    const plus = document.createElement("button");
+    plus.textContent = "＋";
+    const show = () => {
+      const n = S[d.key] + 1;
+      label.textContent = "●".repeat(n) + "○".repeat(SCALES.length - n) +
+        "  " + n + "/" + SCALES.length + " " + (SCALE_NAMES[n - 1] || "");
+    };
+    minus.onclick = () => {
+      if (S[d.key] > 0) { S[d.key]--; show(); changed(); }
+    };
+    plus.onclick = () => {
+      if (S[d.key] < SCALES.length - 1) { S[d.key]++; show(); changed(); }
+    };
+    show();
+    box.append(minus, label, plus);
+    row.append(box);
+  }
+  return row;
+}
+
+// 開発用の調整の1行(「－」「＋」で数値を変える)
+function devRow(d) {
+  const row = document.createElement("div");
+  row.className = "row";
+  const name = document.createElement("span");
+  name.className = "name";
+  name.textContent = d.label;
+  row.append(name);
+  addHint(row, d.v + " / 初期値 " + d.def + (d.unit || ""));
+  const box = document.createElement("div");
+  box.className = "step";
+  const minus = document.createElement("button");
+  minus.textContent = "－";
+  const val = document.createElement("span");
+  const plus = document.createElement("button");
+  plus.textContent = "＋";
+  const show = () => { val.textContent = devValue(d) + (d.unit || ""); };
+  const set = (v) => {
+    S.dev[d.key] = Math.min(d.max, Math.max(d.min, Math.round(v * 100) / 100));
+    show();
+    changed();
+  };
+  minus.onclick = () => set(devValue(d) - d.step);
+  plus.onclick = () => set(devValue(d) + d.step);
+  show();
+  box.append(minus, val, plus);
+  row.append(box);
+  return row;
 }
 
 function buildPanel() {
@@ -253,68 +365,9 @@ function buildPanel() {
   // 中身
   const body = $("panelBody");
   body.innerHTML = "";
-  SETTING_DEFS.filter((d) => d.tab === ptab && (!d.dev || DEV)).forEach((d) => {
-    const row = document.createElement("div");
-    row.className = "row";
-    if (d.type === "check") {
-      const lab = document.createElement("label");
-      lab.className = "chk";
-      const cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.checked = S[d.key];
-      cb.onchange = () => { S[d.key] = cb.checked; changed(); };
-      lab.append(cb, document.createTextNode(d.label));
-      row.append(lab);
-      addHint(row, d);
-    } else {
-      const name = document.createElement("span");
-      name.className = "name";
-      name.textContent = d.label;
-      row.append(name);
-      addHint(row, d);
-      if (d.type === "select") {
-        const sel = document.createElement("select");
-        d.options.forEach(([v, t]) => {
-          const o = document.createElement("option");
-          o.value = v;
-          o.textContent = t;
-          sel.append(o);
-        });
-        sel.value = S[d.key];
-        const isNum = typeof DEFAULT[d.key] === "number";
-        sel.onchange = () => {
-          S[d.key] = isNum ? Number(sel.value) : sel.value;
-          changed();
-        };
-        row.append(sel);
-      } else if (d.type === "step") {
-        const box = document.createElement("div");
-        box.className = "step";
-        const minus = document.createElement("button");
-        minus.textContent = "－";
-        const label = document.createElement("span");
-        const plus = document.createElement("button");
-        plus.textContent = "＋";
-        const show = () => {
-          const n = S[d.key] + 1;
-          label.textContent = "●".repeat(n) + "○".repeat(SCALES.length - n) +
-            "  " + n + "/" + SCALES.length + " " + (SCALE_NAMES[n - 1] || "");
-        };
-        minus.onclick = () => {
-          if (S[d.key] > 0) { S[d.key]--; show(); changed(); }
-        };
-        plus.onclick = () => {
-          if (S[d.key] < SCALES.length - 1) { S[d.key]++; show(); changed(); }
-        };
-        show();
-        box.append(minus, label, plus);
-        row.append(box);
-      }
-    }
-    body.append(row);
-  });
+  SETTING_DEFS.filter((d) => d.tab === ptab && !d.dev).forEach((d) => body.append(makeRow(d)));
 
-  // 詳細情報のタブには、版と初期化を出す
+  // 詳細情報のタブ: 版、初期化、開発用の調整
   if (ptab === "info") {
     const reset = document.createElement("button");
     reset.textContent = "設定を初期化";
@@ -326,12 +379,32 @@ function buildPanel() {
     ver.className = "ver";
     ver.textContent = "版: ans_android " + CONFIG.version;
     body.append(reset, ver);
-    if (DEV) {
-      const pre = document.createElement("pre");
-      pre.className = "diag";
-      pre.textContent = diagText();
-      body.append(pre);
-    }
+
+    const sec = document.createElement("div");
+    sec.className = "sec";
+    sec.textContent = "開発用の調整(完成時に削除)";
+    body.append(sec);
+    SETTING_DEFS.filter((d) => d.dev).forEach((d) => body.append(makeRow(d)));
+    DEV_ADJUST.forEach((d) => body.append(devRow(d)));
+
+    const devReset = document.createElement("button");
+    devReset.textContent = "開発用を初期値に戻す";
+    devReset.onclick = () => { S.dev = {}; changed(); buildPanel(); };
+    body.append(devReset);
+
+    const t1 = document.createElement("div");
+    t1.className = "sec";
+    t1.textContent = "今の値(CSSに反映する値)";
+    const pre1 = document.createElement("pre");
+    pre1.className = "diag";
+    pre1.textContent = devValuesText();
+    const t2 = document.createElement("div");
+    t2.className = "sec";
+    t2.textContent = "診断";
+    const pre2 = document.createElement("pre");
+    pre2.className = "diag";
+    pre2.textContent = diagText();
+    body.append(t1, pre1, t2, pre2);
   }
 }
 
@@ -353,6 +426,9 @@ $("title").textContent = CONFIG.title;
 $("credit").textContent = CONFIG.maker + " / " + CONFIG.title + " " + CONFIG.version;
 $("tab1").textContent = T.tabAns;
 $("btnDetail").textContent = T.btnDetail;
+$("swcCap").textContent = T.autoVoice;
+$("swcOff").textContent = T.swcOff;
+$("swcOn").textContent = T.swcOn;
 ["detailClose", "detailClose2", "close", "close2"].forEach((id) => { $(id).textContent = T.close; });
 $("panelTitle").textContent = T.settings;
 $("hdrS").textContent = T.hdrShort;
