@@ -22,56 +22,19 @@
   </div>
 
   <div id="ansBox">
-    <div id="tabs">
-      <button id="tab1" class="tab on"></button>
-      <button id="tab2" class="tab" disabled></button>
-      <button id="tab3" class="tab" disabled></button>
-    </div>
-    <div id="panes">
-      <!-- 解答: 問題と答えの3行 -->
-      <div id="pane1" class="pane on">
-        <div class="body fz" data-group="ans">
-          <div class="fitbox"><div id="hissan3" class="hg"></div></div>
-        </div>
-        <div class="side">
-          <button id="yomu1" class="play" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M7 4.5v15l12-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-            </svg>
-          </button>
-        </div>
+    <div id="ansMain">
+      <div class="body fz" data-group="ans">
+        <div class="fitbox"><div id="hissan3" class="hg"></div></div>
       </div>
-      <!-- 説明: まとまりの式 -->
-      <div id="pane2" class="pane">
-        <div class="body fz" data-group="setsumei">
-          <div id="setsumei" class="fitbox sm"></div>
-        </div>
-        <div class="side">
-          <button id="yomu2" class="play" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M7 4.5v15l12-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-      <!-- 筆算: 簡易表示と詳細表示 -->
-      <div id="pane3" class="pane">
-        <div class="body two">
-          <div class="half">
-            <div id="hdrS" class="hdr"></div>
-            <div class="fz" data-group="hissan">
-              <div class="fitbox"><div id="hissanS" class="hg"></div></div>
-            </div>
-          </div>
-          <div class="half">
-            <div id="hdrD" class="hdr"></div>
-            <div class="fz" data-group="hissan">
-              <div class="fitbox"><div id="hissanD" class="hg"></div></div>
-            </div>
-          </div>
-        </div>
+      <div class="side">
+        <button id="yomu1" class="play" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 4.5v15l12-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </button>
       </div>
     </div>
+    <button id="btnDetail" disabled></button>
   </div>
 
   <footer id="foot">
@@ -80,11 +43,48 @@
   </footer>
 </div>
 
+<!-- 詳しい計算の説明(手前に出る層) -->
+<div id="detail" hidden>
+  <div id="detailHead">
+    <button id="detailClose"></button>
+  </div>
+  <div id="detailBody">
+    <div class="dbox">
+      <div class="body fz" data-group="setsumei">
+        <div id="setsumei" class="fitbox sm"></div>
+      </div>
+      <div class="side">
+        <button id="yomu2" class="play" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 4.5v15l12-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="dbox">
+      <div class="half">
+        <div id="hdrS" class="hdr"></div>
+        <div class="fz" data-group="hissan">
+          <div class="fitbox"><div id="hissanS" class="hg"></div></div>
+        </div>
+      </div>
+      <div class="half">
+        <div id="hdrD" class="hdr"></div>
+        <div class="fz" data-group="hissan">
+          <div class="fitbox"><div id="hissanD" class="hg"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 設定画面 -->
 <div id="panel" hidden>
   <div id="panelHead">
-    <b>設定</b>
-    <button id="close">閉じる</button>
+    <b id="panelTitle"></b>
+    <button id="close"></button>
   </div>
+  <div id="panelTabs"></div>
   <div id="panelBody"></div>
 </div>
 
