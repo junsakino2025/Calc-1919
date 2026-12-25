@@ -1,6 +1,6 @@
 // ===== 状態 =====
-let cur = null;   // 今のカード(calcの結果)
-let tab = 0;      // 0: 解答 / 1: 説明 / 2: 筆算
+let cur = null;                    // 今のカード(calcの結果)
+let ptab = SETTING_TABS[0].id;     // 設定画面で開いているタブ
 
 // ===== 配置 =====
 function applyLayout() {
@@ -22,6 +22,7 @@ addEventListener("resize", applyLayout);
 
 // 文字が箱に収まらない時は、自動で少し小さくする
 // 同じグループ(data-group)の箱は、一番小さい縮小率にそろえる
+// 表示されていない箱(閉じている層の中)は、開いた時に測る
 function fitOne(el) {
   const w = el.firstElementChild;
   let f = 1;
@@ -38,6 +39,7 @@ function fitOne(el) {
 function fit() {
   const groups = {};
   document.querySelectorAll(".fz").forEach((el) => {
+    if (!el.clientWidth) return;
     const g = el.dataset.group || "x";
     (groups[g] = groups[g] || []).push(el);
   });
@@ -60,7 +62,7 @@ function line() {
   return '<span class="ln"></span>';
 }
 
-// 解答タブ: 問題2行と答え1行(読み込み前は、薄い「？」)
+// 解答の欄: 問題2行と答え1行(読み込み前は、薄い「？」)
 function hissan3(c) {
   const ph = !c;
   const f = ph ? "faint" : "";
@@ -74,7 +76,7 @@ function hissan3(c) {
   );
 }
 
-// 筆算タブ(左): 簡易表示
+// 筆算(左): 簡易表示
 function hissanSimple(c) {
   const r1 =
     cl("") + cl("") + cl(digit(c.ichi, 1), "carry faint") + cl(digit(c.ichi, 0));
@@ -90,7 +92,7 @@ function hissanSimple(c) {
   );
 }
 
-// 筆算タブ(右): 詳細表示
+// 筆算(右): 詳細表示
 function hissanDetail(c) {
   const r1 = row("", "", digit(c.ichi, 1), digit(c.ichi, 0));
   const r10 = row("", digit(c.juu, 2), digit(c.juu, 1), digit(c.juu, 0));
@@ -105,7 +107,7 @@ function hissanDetail(c) {
   );
 }
 
-// 説明タブ: まとまりの式
+// 説明: まとまりの式
 function block(title, formula) {
   return '<div class="blk"><div class="t">' + title + '</div><div class="f">' + formula + "</div></div>";
 }
@@ -155,31 +157,34 @@ $("yomu1").onclick = speakAnswer;
 $("yomu2").onclick = () => { if (cur) speak(setsumeiVoice()); };
 
 // ===== 表示 =====
-function showTab() {
-  ["pane1", "pane2", "pane3"].forEach((id, i) => $(id).classList.toggle("on", tab === i));
-  ["tab1", "tab2", "tab3"].forEach((id, i) => $(id).classList.toggle("on", tab === i));
-}
-
 function render() {
   $("hissan3").innerHTML = hissan3(cur);
   $("setsumei").innerHTML = cur ? setsumeiHtml(cur) : "";
   $("hissanS").innerHTML = cur ? hissanSimple(cur) : "";
   $("hissanD").innerHTML = cur ? hissanDetail(cur) : "";
-  ["tab2", "tab3", "yomu1", "yomu2"].forEach((id) => { $(id).disabled = !cur; });
-  if (!cur) tab = 0;
-  showTab();
+  ["btnDetail", "yomu1", "yomu2"].forEach((id) => { $(id).disabled = !cur; });
   fit();
 }
 
 function setCard(a, b) {
   cur = calc(a, b);
-  tab = 0; // 読み取り直後は、必ず「解答」のタブ
   render();
 }
 
-$("tab1").onclick = () => { tab = 0; showTab(); };
-$("tab2").onclick = () => { tab = 1; showTab(); };
-$("tab3").onclick = () => { tab = 2; showTab(); };
+// ===== 詳しい計算の説明(手前に出る層) =====
+function openDetail() {
+  if (!cur) return;
+  $("detail").hidden = false;
+  onPanelOpen();   // ans_camera.js(カメラを一時停止)
+  fit();
+  requestAnimationFrame(fit);
+}
+function closeDetail() {
+  $("detail").hidden = true;
+  onPanelClose();  // ans_camera.js(カメラを再開)
+}
+$("btnDetail").onclick = openDetail;
+$("detailClose").onclick = closeDetail;
 
 // ===== 診断表示(開発用) =====
 function diagText() {
@@ -192,23 +197,44 @@ function diagText() {
   return (
     "画面 " + innerWidth + "x" + innerHeight +
     "\nアプリ " + size("app") +
-    "\n表示箱 " + size("panes") +
+    "\n解答の欄 " + size("ansBox") +
     "\n縮小率 " + fits.join(", ") +
     "\nページ高さ " + de.scrollHeight + " / " + de.clientHeight + "  scrollY=" + scrollY
   );
 }
 
-// ===== 設定画面(全画面) =====
+// ===== 設定画面(全画面、タブ付き) =====
 function changed() {
   saveS();
   applyLayout();
   render();
 }
 
+function addHint(parent, d) {
+  if (!d.hint) return;
+  const h = document.createElement("div");
+  h.className = "hint";
+  h.textContent = d.hint;
+  parent.append(h);
+}
+
 function buildPanel() {
+  // タブ(幅の比は SETTING_TABS の flex)
+  const tabs = $("panelTabs");
+  tabs.innerHTML = "";
+  SETTING_TABS.forEach((t) => {
+    const b = document.createElement("button");
+    b.className = "ptab" + (t.id === ptab ? " on" : "");
+    b.style.flex = String(t.flex);
+    b.textContent = t.name;
+    b.onclick = () => { ptab = t.id; buildPanel(); };
+    tabs.append(b);
+  });
+
+  // 中身
   const body = $("panelBody");
   body.innerHTML = "";
-  SETTING_DEFS.filter((d) => !d.dev || DEV).forEach((d) => {
+  SETTING_DEFS.filter((d) => d.tab === ptab && (!d.dev || DEV)).forEach((d) => {
     const row = document.createElement("div");
     row.className = "row";
     if (d.type === "check") {
@@ -220,11 +246,13 @@ function buildPanel() {
       cb.onchange = () => { S[d.key] = cb.checked; changed(); };
       lab.append(cb, document.createTextNode(d.label));
       row.append(lab);
+      addHint(row, d);
     } else {
       const name = document.createElement("span");
       name.className = "name";
       name.textContent = d.label;
       row.append(name);
+      addHint(row, d);
       if (d.type === "select") {
         const sel = document.createElement("select");
         d.options.forEach(([v, t]) => {
@@ -266,21 +294,25 @@ function buildPanel() {
     }
     body.append(row);
   });
-  const reset = document.createElement("button");
-  reset.textContent = "設定を初期化";
-  reset.onclick = () => {
-    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
-    location.reload();
-  };
-  const ver = document.createElement("p");
-  ver.className = "ver";
-  ver.textContent = "版: ans_android " + CONFIG.version;
-  body.append(reset, ver);
-  if (DEV) {
-    const pre = document.createElement("pre");
-    pre.className = "diag";
-    pre.textContent = diagText();
-    body.append(pre);
+
+  // 詳細情報のタブには、版と初期化を出す
+  if (ptab === "info") {
+    const reset = document.createElement("button");
+    reset.textContent = "設定を初期化";
+    reset.onclick = () => {
+      try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+      location.reload();
+    };
+    const ver = document.createElement("p");
+    ver.className = "ver";
+    ver.textContent = "版: ans_android " + CONFIG.version;
+    body.append(reset, ver);
+    if (DEV) {
+      const pre = document.createElement("pre");
+      pre.className = "diag";
+      pre.textContent = diagText();
+      body.append(pre);
+    }
   }
 }
 
@@ -292,17 +324,15 @@ $("gear").onclick = () => {
 $("close").onclick = () => {
   $("panel").hidden = true;
   onPanelClose();  // ans_camera.js
-  if (DEV) {
-    $("msg").textContent = diagText().split("\n").slice(3, 5).join(" / ");
-  }
 };
 
 // ===== 起動時 =====
 $("title").textContent = CONFIG.title;
 $("credit").textContent = CONFIG.maker + " / " + CONFIG.title + " " + CONFIG.version;
-$("tab1").textContent = T.tab1;
-$("tab2").textContent = T.tab2;
-$("tab3").textContent = T.tab3;
+$("btnDetail").textContent = T.btnDetail;
+$("detailClose").textContent = T.close;
+$("close").textContent = T.close;
+$("panelTitle").textContent = T.settings;
 $("hdrS").textContent = T.hdrShort;
 $("hdrD").textContent = T.hdrLong;
 $("yomu1").title = T.read;
