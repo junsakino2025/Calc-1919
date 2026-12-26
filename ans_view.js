@@ -377,7 +377,8 @@ function buildPanel() {
     };
     const ver = document.createElement("p");
     ver.className = "ver";
-    ver.textContent = "版: ans_android " + CONFIG.version;
+    ver.style.whiteSpace = "pre-line";
+    ver.textContent = CONFIG.maker + " / " + CONFIG.title + "\n版: ans_android " + CONFIG.version;
     body.append(reset, ver);
 
     const sec = document.createElement("div");
@@ -423,7 +424,6 @@ $("close2").onclick = closePanel;
 
 // ===== 起動時 =====
 $("title").textContent = CONFIG.title;
-$("credit").textContent = CONFIG.maker + " / " + CONFIG.title + " " + CONFIG.version;
 $("tab1").textContent = T.tabAns;
 $("btnDetail").textContent = T.btnDetail;
 $("swcCap").textContent = T.autoVoice;

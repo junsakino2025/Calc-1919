@@ -7,7 +7,7 @@
   --fs-vmin: 4.5vmin;                      /* 基準の文字(画面の短辺比) */
   --fs-max: 44px;                          /* 基準の文字の最大 */
   --base-size: clamp(var(--fs-min), var(--fs-vmin), var(--fs-max));
-  --hf-fs: clamp(12px, 3vmin, 18px);       /* ヘッダー、フッターの文字 */
+  --hf-fs: clamp(12px, 3vmin, 18px);       /* ヘッダーの文字 */
   --gear-size: clamp(28px, 7vmin, 44px);   /* ⚙の大きさ */
   --btn: 1;                                /* ボタン全般の倍率 */
   --msg-scale: 0.9;                        /* カメラの状態文字の大きさ(ボタン文字に対する倍率) */
@@ -17,9 +17,9 @@
   --pair-w: 92%;                           /* 計算手順の層: 「表示の箱＋ボタンの箱」全体の幅 */
   --btnbox-ratio: 0.3;                     /* 計算手順の層: ボタンの箱の幅(表示の箱に対する倍率) */
   --side-ratio: 0.9;                       /* 解答: 左の余白と右のボタン列の幅(中央に対する倍率) */
-  --play-size: 52px;                       /* 再生ボタンの直径 */
-  --swc-fs: 14px;                          /* 自動音声スイッチの文字 */
-  --cap-fs: 12px;                          /* 自動音声の見出しの文字 */
+  --play-size: 3.2em;                      /* 再生ボタンの直径(文字の大きさに連動) */
+  --swc-fs: 0.85em;                        /* 自動音声スイッチの文字(文字の大きさに連動) */
+  --cap-fs: 0.75em;                        /* 自動音声の見出しの文字(文字の大きさに連動) */
   --tab1-flex: 1;                          /* タブの幅の比: 解答 */
   --tab2-flex: 1;                          /* タブの幅の比: 筆算 */
   --font-num: sans-serif;                  /* 数字のフォント(JSの設定で上書きされる) */
@@ -115,21 +115,23 @@ button:disabled { opacity: 0.4; }
   font-weight: bold;
 }
 body.h #head { text-align: left; }
+/* フッター: 縦画面は [空き][計算手順][⚙]、横画面は右下に並べる */
 #foot {
   grid-area: foot;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: var(--gap);
-  font-size: var(--hf-fs);
-  color: var(--c-sub);
 }
-body.h #foot { justify-content: flex-end; }
-#gear {
+#foot #btnDetail { grid-column: 2; font-size: var(--sub-btn-fs); }
+#foot #gear {
+  grid-column: 3;
+  justify-self: end;
   font-size: calc(var(--gear-size) * var(--btn));
   line-height: 1;
   padding: 0.1em 0.3em;
 }
+body.h #foot { display: flex; justify-content: flex-end; }
 
 /* ===== カメラ ===== */
 #camBox { grid-area: cam; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -209,18 +211,13 @@ body.on #holder { display: none; }
 }
 .pane.on { visibility: visible; }
 .pane > .fz { flex: 1; }
-#btnDetail {
-  flex: 0 0 auto;
-  align-self: center;
-  margin: 0.4em 0 0.2em;
-  font-size: var(--sub-btn-fs);
-}
 
-/* 文字の大きさ = 基準 × ユーザー設定 × 自動調整(グループごと) */
+/* 文字の大きさ = 基準 × ユーザー設定 × 自動調整(グループごと)
+   縮小の限界でも収まらない時は、箱の中にスクロールバーが出る */
 .fz {
   display: flex;
   min-width: 0;
-  overflow: hidden;
+  overflow: auto;
   font-size: calc(var(--base-size) * var(--scale, 1) * var(--fit, 1));
 }
 .fitbox { margin: auto; max-width: 100%; text-align: center; }
@@ -239,7 +236,7 @@ body.on #holder { display: none; }
   justify-content: space-around;
 }
 
-/* 自動音声の切替(切｜入) */
+/* 自動音声の切替(切｜入)。大きさは、文字の大きさに連動する */
 .swc { display: flex; flex-direction: column; align-items: center; }
 .cap { font-size: var(--cap-fs); line-height: 1.1; color: var(--c-sub); white-space: nowrap; }
 .seg { display: flex; }
@@ -253,8 +250,9 @@ body.on #holder { display: none; }
 .segbtn:last-child { border-radius: 0 var(--radius) var(--radius) 0; border-left: none; }
 .segbtn.on { background: var(--c-fg); color: #fff; font-weight: bold; }
 
-/* 再生ボタン(丸形) */
+/* 再生ボタン(丸形)。大きさは、文字の大きさに連動する */
 .play {
+  font-size: inherit;
   width: var(--play-size);
   height: var(--play-size);
   padding: 0;

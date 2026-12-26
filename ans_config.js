@@ -2,7 +2,7 @@
 const CONFIG = {
   title: "速算カード",        // ヘッダー: 商品タイトル
   maker: "（製作元）",        // フッター: 製作元
-  version: "v1.0",            // 版
+  version: "v1.1",            // 版
   range: [11, 19],            // 対象の数(この範囲のカードだけ受け付ける)
   pcWidth: 1000,              // この幅以上は、上下配置に固定する(自動のとき)
   scanMs: 200,                // 読み取りの間隔(ミリ秒)
@@ -116,9 +116,9 @@ const DEFAULT = {
 // key: 保存名 / v: CSSの変数名 / def: 初期値 / step・min・max: 「－」「＋」の刻みと範囲 / unit: 単位 / css: 値の変換
 const DEV_ADJUST = [
   { key: "side", label: "解答: 左右の幅の割合(中央に対する倍率)", v: "--side-ratio", def: 0.9, step: 0.1, min: 0.2, max: 3 },
-  { key: "play", label: "再生ボタンの大きさ", v: "--play-size", def: 52, step: 4, min: 28, max: 120, unit: "px" },
-  { key: "swcFs", label: "自動音声スイッチの文字", v: "--swc-fs", def: 14, step: 1, min: 9, max: 28, unit: "px" },
-  { key: "capFs", label: "自動音声の見出しの文字(0で見えなくなる)", v: "--cap-fs", def: 12, step: 1, min: 0, max: 28, unit: "px" },
+  { key: "playEm", label: "再生ボタンの大きさ(文字に連動)", v: "--play-size", def: 3.2, step: 0.2, min: 1.5, max: 7, unit: "em" },
+  { key: "swcEm", label: "自動音声スイッチの文字(文字に連動)", v: "--swc-fs", def: 0.85, step: 0.05, min: 0.5, max: 1.6, unit: "em" },
+  { key: "capEm", label: "自動音声の見出しの文字(文字に連動。0で見えなくなる)", v: "--cap-fs", def: 0.75, step: 0.05, min: 0, max: 1.6, unit: "em" },
   { key: "hg", label: "筆算の数字の大きさ", v: "--hg-size", def: 1.8, step: 0.1, min: 1, max: 3, unit: "em" },
   { key: "carry", label: "繰り上がりの文字の倍率", v: "--carry-scale", def: 0.4, step: 0.05, min: 0.2, max: 0.8 },
   { key: "lineW", label: "筆算の線の太さ", v: "--line-w", def: 2, step: 1, min: 1, max: 6, unit: "px" },
